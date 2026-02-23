@@ -1,16 +1,27 @@
-import { useState } from 'react'
-import { useNavigate, Navigate } from 'react-router-dom'
+import { useState, useEffect } from 'react'
+import { useNavigate, Navigate, Link, useLocation } from 'react-router-dom'
 import { useAuthStore } from '../store/AuthStore'
-import { authService } from '../services/AuthService'
+import { authService, UserService } from '../services/AuthService'
+import Button from '../components/ui/Button'
+import Input from '../components/ui/Input'
 
 function Login() {
   const navigate = useNavigate()
+  const location = useLocation()
   const { login, isAuthenticated } = useAuthStore()
 
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
   const [loading, setLoading] = useState(false)
+
+  useEffect(() => {
+    if (location.state?.message) {
+      setSuccess(location.state.message)
+      window.history.replaceState({}, document.title)
+    }
+  }, [location])
 
   if (isAuthenticated) {
     return <Navigate to="/products" replace />
@@ -19,74 +30,90 @@ function Login() {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setError('')
+    setSuccess('')
     setLoading(true)
 
     try {
       const data = await authService.login({ username, password })
-      login(data.token)
+      
+      // Retrieve user information for the session
+      const localUser = authService.getLocalUserByUsername(username);
+
+      let userData;
+      if (localUser) {
+        userData = localUser;
+      } else {
+        // Fetch original user data for demo accounts
+        userData = await UserService.GetUser(1);
+      }
+      
+      login(data.token, userData)
       navigate('/products')
     } catch {
-      setError('Invalid username or password. Try: mor_2314 / 83r5^_')
+      setError('Invalid username or password. Please try again.')
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center px-4">
-      <div className="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md">
-        <h1 className="text-3xl font-bold text-gray-800 mb-2">Welcome back</h1>
-        <p className="text-gray-500 mb-6">Sign in to continue shopping</p>
+    <div className="min-h-screen bg-surface-gray flex items-center justify-center p-4">
+      <div className="bg-white p-10 lg:p-12 rounded-[2.5rem] w-full max-w-lg shadow-xl border border-border-gray">
+        <div className="text-center mb-10">
+            <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight uppercase">
+                Welcome Back
+            </h1>
+            <p className="text-gray-500 font-medium mt-2">
+                Sign in to your account to continue
+            </p>
+        </div>
+
+        {success && (
+          <div className="bg-green-50 border border-green-100 text-green-600 px-5 py-3 rounded-xl mb-6 text-sm font-semibold animate-in fade-in">
+            {success}
+          </div>
+        )}
 
         {error && (
-          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-4 text-sm">
+          <div className="bg-red-50 border border-red-100 text-red-600 px-5 py-3 rounded-xl mb-6 text-sm font-semibold animate-in fade-in">
             {error}
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">
-              Username
-            </label>
-            <input
-              type="text"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="Enter username"
-              required
-              className="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            />
-          </div>
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <Input
+            label="Username"
+            type="text"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            placeholder="johndoe"
+            required
+          />
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">
-              Password
-            </label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter password"
-              required
-              className="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            />
-          </div>
+          <Input
+            label="Password"
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="••••••••"
+            required
+          />
 
-          <button
+          <Button
             type="submit"
-            disabled={loading}
-            className="w-full bg-blue-600 text-white py-3 rounded-lg font-medium hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+            loading={loading}
+            className="w-full py-4 rounded-xl font-bold mt-2"
           >
-            {loading ? 'Signing in...' : 'Sign In'}
-          </button>
+            Login
+          </Button>
         </form>
 
-        <div className="mt-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
-          <p className="text-xs text-gray-500 font-medium mb-2">Test credentials:</p>
-          <p className="text-xs text-gray-700">Username: <code className="bg-white px-2 py-0.5 rounded">mor_2314</code></p>
-          <p className="text-xs text-gray-700">Password: <code className="bg-white px-2 py-0.5 rounded">83r5^_</code></p>
-        </div>
+        <p className="text-center text-sm text-gray-500 mt-8 font-medium">
+          Don't have an account?{' '}
+          <Link to="/signup" className="text-brand-blue hover:text-brand-blue-hover font-bold tracking-tight">
+            Sign up now
+          </Link>
+        </p>
       </div>
     </div>
   )

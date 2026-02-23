@@ -1,1 +1,43 @@
 @import "tailwindcss";
+
+@theme {
+  --color-brand-blue: #2563eb;
+  --color-brand-blue-hover: #1d4ed8;
+  --color-surface-gray: #f8fafc;
+  --color-border-gray: #e2e8f0;
+  --color-glass-surface: rgba(255, 255, 255, 0.7);
+  --color-glass-border: rgba(255, 255, 255, 0.5);
+  
+  --shadow-premium: 0 4px 20px -5px rgba(0, 0, 0, 0.1);
+  --shadow-glow-blue: 0 0 15px rgba(37, 99, 235, 0.2);
+}
+
+@layer utilities {
+  .glass-effect {
+    background: var(--color-glass-surface);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid var(--color-glass-border);
+    box-shadow: var(--shadow-premium);
+  }
+
+  .premium-gradient {
+    background: linear-gradient(135deg, var(--color-brand-blue) 0%, #3b82f6 100%);
+  }
+
+  .text-gradient {
+    background: linear-gradient(135deg, var(--color-brand-blue) 0%, #0ea5e9 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .hover-glow:hover {
+    box-shadow: var(--shadow-glow-blue);
+    border-color: var(--color-brand-blue);
+  }
+}
+
+body {
+  @apply bg-white text-gray-900;
+  min-height: 100vh;
+}

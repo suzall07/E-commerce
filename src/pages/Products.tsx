@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { UseProducts } from '../hooks/UseProducts';
 import { UseCart } from '../hooks/UseCart';
@@ -6,6 +6,7 @@ import Card from '../components/ui/Card';
 import Skeleton from '../components/ui/Skeleton';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
+import type { Product } from '../types';
 
 function Products() {
   const navigate = useNavigate();
@@ -14,46 +15,31 @@ function Products() {
     Products,
     Categories,
     Loading,
-    Error,
+    HasMore,
     SelectedCategory,
     SearchQuery,
     SortOrder,
-    HasMore,
     SetSelectedCategory,
     SetSearchQuery,
     SetSortOrder,
     LoadMore
-  } = UseProducts(12);
+  } = UseProducts();
 
-  const [ShowFilters, SetShowFilters] = useState(false);
-  const ObserverRef = useRef<IntersectionObserver | null>(null);
-  const LoadMoreRef = useRef<HTMLDivElement>(null);
-
-  // Infinite scroll
-  useEffect(() => {
+  const Observer = useRef<IntersectionObserver | undefined>(undefined);
+  const LastProductRef = useCallback((node: HTMLDivElement) => {
     if (Loading) return;
+    if (Observer.current) Observer.current.disconnect();
 
-    ObserverRef.current = new IntersectionObserver(
-      (Entries) => {
-        if (Entries[0].isIntersecting && HasMore) {
-          LoadMore();
-        }
-      },
-      { threshold: 0.5 }
-    );
-
-    if (LoadMoreRef.current) {
-      ObserverRef.current.observe(LoadMoreRef.current);
-    }
-
-    return () => {
-      if (ObserverRef.current) {
-        ObserverRef.current.disconnect();
+    Observer.current = new IntersectionObserver(entries => {
+      if (entries[0].isIntersecting && HasMore) {
+        LoadMore();
       }
-    };
+    });
+
+    if (node) Observer.current.observe(node);
   }, [Loading, HasMore, LoadMore]);
 
-  const HandleAddToCart = useCallback((e: React.MouseEvent, Product: import('../types').Product) => {
+  const HandleAddToCart = useCallback((e: React.MouseEvent, Product: Product) => {
     e.stopPropagation();
     AddToCart(Product);
   }, [AddToCart]);
@@ -62,150 +48,89 @@ function Products() {
     navigate(`/products/${ProductId}`);
   }, [navigate]);
 
-  if (Error) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <h2 className="text-2xl font-bold text-gray-800 mb-4">Oops! Something went wrong</h2>
-          <p className="text-gray-600 mb-6">{Error}</p>
-          <Button onClick={() => window.location.reload()}>Try Again</Button>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <div className="bg-white shadow-sm sticky top-0 z-10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <div className="flex items-center justify-between">
-            <h1 className="text-2xl font-bold text-gray-900">Products</h1>
-            <Button
-              variant="secondary"
-              onClick={() => SetShowFilters(!ShowFilters)}
-              className="lg:hidden"
-            >
-              {ShowFilters ? 'Hide Filters' : 'Show Filters'}
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="flex flex-col lg:flex-row gap-8">
-          {/* Filters Sidebar */}
-          <div className={`
-            lg:w-64 flex-shrink-0
-            ${ShowFilters ? 'block' : 'hidden lg:block'}
-          `}>
-            <div className="bg-white rounded-xl shadow-sm p-6 sticky top-20">
-              <h2 className="font-semibold text-gray-900 mb-4">Filters</h2>
+    <div className="min-h-screen bg-surface-gray">
+      {/* Search and Filters Header */}
+      <header className="bg-white border-b border-border-gray py-8 sticky top-16 z-40">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">Our Collection</h1>
+            
+            <div className="flex flex-col sm:flex-row items-center gap-4 w-full md:w-auto">
+              <Input
+                placeholder="Search products..."
+                value={SearchQuery}
+                onChange={(e) => SetSearchQuery(e.target.value)}
+                className="w-full sm:w-64"
+              />
               
-              {/* Search */}
-              <div className="mb-6">
-                <label htmlFor="search-input" className="block text-sm font-medium text-gray-700 mb-2">
-                  Search
-                </label>
-                <Input
-                  id="search-input"
-                  type="text"
-                  placeholder="Search products..."
-                  value={SearchQuery}
-                  onChange={(e) => SetSearchQuery(e.target.value)}
-                />
-              </div>
-
-              {/* Categories */}
-              <div className="mb-6">
-                <label htmlFor="category-select" className="block text-sm font-medium text-gray-700 mb-2">
-                  Category
-                </label>
-                <select
-                  id="category-select"
-                  value={SelectedCategory}
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                <select 
+                  className="bg-white border border-border-gray text-gray-700 text-sm rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-brand-blue/20 outline-none w-full sm:w-auto"
+                  value={SelectedCategory || 'all'}
                   onChange={(e) => SetSelectedCategory(e.target.value)}
-                  className="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  aria-label="Select product category"
                 >
-                  {Categories.map((Category) => (
-                    <option key={Category} value={Category}>
-                      {Category.charAt(0).toUpperCase() + Category.slice(1)}
-                    </option>
+                  {Categories.map(cat => (
+                    <option key={cat} value={cat}>{cat}</option>
                   ))}
                 </select>
-              </div>
 
-              {/* Sort */}
-              <div className="mb-6">
-                <label htmlFor="sort-select" className="block text-sm font-medium text-gray-700 mb-2">
-                  Sort by Price
-                </label>
-                <select
-                  id="sort-select"
+                <select 
+                  className="bg-white border border-border-gray text-gray-700 text-sm rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-brand-blue/20 outline-none w-full sm:w-auto"
                   value={SortOrder || ''}
-                  onChange={(e) => SetSortOrder(e.target.value as 'asc' | 'desc' || null)}
-                  className="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  aria-label="Sort products by price"
+                  onChange={(e) => SetSortOrder(e.target.value as 'asc' | 'desc' | null)}
                 >
-                  <option value="">None</option>
-                  <option value="asc">Low to High</option>
-                  <option value="desc">High to Low</option>
+                  <option value="">Sort by Price</option>
+                  <option value="asc">Price: Low to High</option>
+                  <option value="desc">Price: High to Low</option>
                 </select>
               </div>
             </div>
           </div>
-
-          {/* Products Grid */}
-          <div className="flex-1">
-            {Loading && Products.length === 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                {[...Array(8)].map((_, i) => (
-                  <Skeleton key={i} variant="card" />
-                ))}
-              </div>
-            ) : (
-              <>
-                {Products.length === 0 ? (
-                  <div className="text-center py-12">
-                    <p className="text-gray-500 text-lg">No products found</p>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                    {Products.map((Product) => (
-                      <div key={Product.id} className="relative group">
-                        <Card
-                          product={Product}
-                          onClick={() => HandleProductClick(Product.id)}
-                        />
-                        <Button
-                          size="sm"
-                          className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity"
-                          onClick={(e) => HandleAddToCart(e, Product)}
-                          aria-label={`Add ${Product.title} to cart`}
-                        >
-                          Add to Cart
-                        </Button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {/* Load more trigger */}
-                <div ref={LoadMoreRef} className="h-10 mt-8">
-                  {Loading && Products.length > 0 && (
-                    <div className="flex justify-center">
-                      <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" role="status">
-                        <span className="sr-only">Loading more products...</span>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </>
-            )}
-          </div>
         </div>
-      </div>
+      </header>
+
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        {/* Products Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+          {Products.map((product, index) => (
+            <div 
+              key={product.id}
+              ref={index === Products.length - 1 ? LastProductRef : undefined}
+            >
+              <Card 
+                product={product} 
+                onClick={() => HandleProductClick(product.id)}
+                onAddToCart={HandleAddToCart}
+              />
+            </div>
+          ))}
+
+          {/* Loading Skeletons */}
+          {Loading && Array.from({ length: 8 }).map((_, i) => (
+            <div key={`skeleton-${i}`} className="bg-white rounded-2xl p-4 shadow-sm border border-border-gray space-y-4">
+              <Skeleton height={200} className="w-full" />
+              <Skeleton height={20} className="w-2/3" />
+              <Skeleton height={20} className="w-1/2" />
+            </div>
+          ))}
+        </div>
+
+        {/* Empty State */}
+        {!Loading && Products.length === 0 && (
+          <div className="text-center py-20 bg-white rounded-3xl border border-border-gray border-dashed">
+            <h3 className="text-xl font-bold text-gray-800">No products found</h3>
+            <p className="text-gray-500 mt-2">Try adjusting your filters or search terms.</p>
+            <Button 
+                variant="secondary" 
+                className="mt-6"
+                onClick={() => { SetSearchQuery(''); SetSelectedCategory('all'); }}
+            >
+                Clear all filters
+            </Button>
+          </div>
+        )}
+      </main>
     </div>
   );
 }

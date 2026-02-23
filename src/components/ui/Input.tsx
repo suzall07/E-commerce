@@ -1,4 +1,4 @@
-import { type InputHTMLAttributes, useId } from 'react'
+import { type InputHTMLAttributes } from 'react'
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string
@@ -6,56 +6,42 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   helperText?: string
 }
 
-function Input({
-  label,
-  error,
-  helperText,
-  className = '',
-  id,
-  ...props
-}: InputProps) {
-  // Generate a unique ID if not provided
-  const uniqueId = useId()
-  const inputId = id || uniqueId
+function Input({ label, error, helperText, className = '', id, ...props }: InputProps) {
+  const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined)
 
   return (
-    <div className="w-full">
+    <div className="w-full space-y-1.5">
       {label && (
         <label
           htmlFor={inputId}
-          className="block text-sm font-medium text-gray-700 mb-1.5"
+          className="block text-sm font-semibold text-gray-700 tracking-tight"
         >
           {label}
         </label>
       )}
-      
-      <input
-        id={inputId}
-        className={`
-          w-full px-4 py-2.5 text-sm
-          border rounded-lg
-          focus:outline-none focus:ring-2
-          disabled:bg-gray-100 disabled:cursor-not-allowed
-          ${error 
-            ? 'border-red-300 focus:ring-red-500 focus:border-red-500' 
-            : 'border-gray-300 focus:ring-blue-500 focus:border-blue-500'
-          }
-          ${className}
-        `}
-        aria-invalid={error ? 'true' : 'false'}
-        aria-describedby={error ? `${inputId}-error` : helperText ? `${inputId}-helper` : undefined}
-        {...props}
-      />
-      
-      {error && (
-        <p id={`${inputId}-error`} className="mt-1.5 text-sm text-red-600">
-          {error}
-        </p>
-      )}
-      
-      {!error && helperText && (
-        <p id={`${inputId}-helper`} className="mt-1.5 text-sm text-gray-500">
-          {helperText}
+      <div className="relative group">
+        <input
+          id={inputId}
+          className={`
+            w-full transition-all duration-200 outline-none
+            bg-white border text-gray-900 text-sm rounded-xl px-4 py-3
+            ${error 
+              ? 'border-red-500 focus:ring-4 focus:ring-red-500/10' 
+              : 'border-border-gray focus:border-brand-blue focus:ring-4 focus:ring-brand-blue/10'
+            }
+            ${className}
+          `}
+          aria-invalid={!!error}
+          aria-describedby={error ? `${inputId}-error` : helperText ? `${inputId}-helper` : undefined}
+          {...props}
+        />
+      </div>
+      {(error || helperText) && (
+        <p
+          id={error ? `${inputId}-error` : `${inputId}-helper`}
+          className={`text-xs ${error ? 'text-red-600 font-medium' : 'text-gray-500'}`}
+        >
+          {error || helperText}
         </p>
       )}
     </div>

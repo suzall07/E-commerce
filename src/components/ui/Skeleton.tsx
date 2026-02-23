@@ -1,34 +1,30 @@
 interface SkeletonProps {
-  variant?: 'card' | 'text' | 'circular'
+  variant?: 'rectangular' | 'circular' | 'text'
+  width?: string | number
+  height?: string | number
   className?: string
 }
 
-function Skeleton({ variant = 'text', className = '' }: SkeletonProps) {
-  const baseStyles = 'animate-pulse bg-gray-200'
+function Skeleton({
+  variant = 'rectangular',
+  width,
+  height,
+  className = '',
+}: SkeletonProps) {
+  const baseStyles = 'bg-gray-200 animate-pulse'
   
-  if (variant === 'card') {
-    return (
-      <div className={`bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden ${className}`}>
-        <div className="aspect-square bg-gray-200 animate-pulse" />
-        
-        
-        <div className="p-4 space-y-3">
-          <div className="h-4 bg-gray-200 rounded w-1/3 animate-pulse" />
-          <div className="h-5 bg-gray-200 rounded animate-pulse" />
-          <div className="h-5 bg-gray-200 rounded w-5/6 animate-pulse" />
-          <div className="h-4 bg-gray-200 rounded w-1/2 animate-pulse" />
-          <div className="h-8 bg-gray-200 rounded w-1/3 animate-pulse" />
-        </div>
-      </div>
-    )
+  const variants = {
+    rectangular: 'rounded-xl',
+    circular: 'rounded-full',
+    text: 'rounded-md h-4 w-full',
   }
-  
-  if (variant === 'circular') {
-    return <div className={`${baseStyles} rounded-full ${className}`} />
-  }
-  
-  // Default: text variant
-  return <div className={`${baseStyles} rounded h-4 ${className}`} />
+
+  return (
+    <div
+      className={`${baseStyles} ${variants[variant]} ${className}`}
+      style={{ width, height }}
+    />
+  )
 }
 
 export default Skeleton

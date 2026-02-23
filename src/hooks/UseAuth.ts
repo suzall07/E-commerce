@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { useAuthStore } from '../store/AuthStore';
-import { authService } from '../services/AuthService';
+import { authService, UserService } from '../services/AuthService';
 import type { LoginCredentials } from '../types';
 
 interface LoginResult {
@@ -20,9 +20,10 @@ export const UseAuth = () => {
   const Login = useCallback(async (credentials: LoginCredentials): Promise<LoginResult> => {
     try {
       const response = await authService.login(credentials);
-      storeLogin(response.token);
+      const userData = await UserService.GetUser(1); // Change this line
+      storeLogin(response.token, userData);
       return { Success: true };
-    } catch (error) {
+    } catch {
       return { 
         Success: false, 
         Error: 'Invalid username or password' 

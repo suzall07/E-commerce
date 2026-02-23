@@ -1,48 +1,52 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { act } from '@testing-library/react';
+import { renderHook, act } from '@testing-library/react';
 import { UseCart } from '../hooks/UseCart';
+import { useCartStore } from '../store/CartStore';
 import { TestProduct } from '../mocks/testData';
 
 describe('Cart Calculations', () => {
   beforeEach(() => {
     localStorage.clear();
+    // Reset Zustand store directly to avoid localStorage re-hydration issues
+    useCartStore.setState({ items: [] });
   });
 
   it('should calculate total price correctly', () => {
-    const { AddToCart, TotalPrice } = UseCart();
-    
+    const { result } = renderHook(() => UseCart());
+
     act(() => {
-      AddToCart(TestProduct);
-      AddToCart(TestProduct);
+      result.current.AddToCart(TestProduct);
+      result.current.AddToCart(TestProduct);
     });
 
-    expect(TotalPrice).toBe(TestProduct.price * 2);
+    // Re-read via getTotalPrice directly from store for latest state
+    expect(useCartStore.getState().getTotalPrice()).toBe(TestProduct.price * 2);
   });
 
   it('should calculate total items correctly', () => {
-    const { AddToCart, TotalItems } = UseCart();
-    
+    const { result } = renderHook(() => UseCart());
+
     act(() => {
-      AddToCart(TestProduct);
-      AddToCart(TestProduct);
+      result.current.AddToCart(TestProduct);
+      result.current.AddToCart(TestProduct);
     });
 
-    expect(TotalItems).toBe(2);
+    expect(useCartStore.getState().getTotalItems()).toBe(2);
   });
 
   it('should remove item from cart', () => {
-    const { AddToCart, RemoveFromCart, Items } = UseCart();
-    
+    const { result } = renderHook(() => UseCart());
+
     act(() => {
-      AddToCart(TestProduct);
+      result.current.AddToCart(TestProduct);
     });
-    
-    expect(Items.length).toBe(1);
-    
+
+    expect(useCartStore.getState().items.length).toBe(1);
+
     act(() => {
-      RemoveFromCart(TestProduct.id);
+      result.current.RemoveFromCart(TestProduct.id);
     });
-    
-    expect(Items.length).toBe(0);
+
+    expect(useCartStore.getState().items.length).toBe(0);
   });
 });

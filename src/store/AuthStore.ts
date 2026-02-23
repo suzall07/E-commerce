@@ -6,7 +6,7 @@ interface AuthState {
   user: User | null
   isAuthenticated: boolean
   
-  login: (token: string) => void
+  login: (token: string, userData: User) => void // Add userData parameter
   logout: () => void
   initializeAuth: () => void
 }
@@ -16,20 +16,24 @@ export const useAuthStore = create<AuthState>((set) => ({
   user: null,
   isAuthenticated: false,
 
-  login: (token: string) => {
+  login: (token: string, userData: User) => {
     localStorage.setItem('token', token)
-    set({ token, isAuthenticated: true })
+    // You'll need to store user data too
+    localStorage.setItem('user', JSON.stringify(userData))
+    set({ token, user: userData, isAuthenticated: true })
   },
 
   logout: () => {
     localStorage.removeItem('token')
+    localStorage.removeItem('user')
     set({ token: null, user: null, isAuthenticated: false })
   },
 
   initializeAuth: () => {
     const token = localStorage.getItem('token')
-    if (token) {
-      set({ token, isAuthenticated: true })
+    const userData = localStorage.getItem('user')
+    if (token && userData) {
+      set({ token, user: JSON.parse(userData), isAuthenticated: true })
     }
   },
 }))

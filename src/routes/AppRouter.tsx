@@ -1,12 +1,14 @@
 import { lazy, Suspense } from 'react'
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
-import ProtectedRoute from './ProtectedRoute'
+import { Routes, Route, Navigate } from 'react-router-dom'
+import ProtectedRoute from './ProtectedRoute' // ✅ Correct path!
 
 const Login = lazy(() => import('../pages/Login'))
+const Signup = lazy(() => import('../pages/Signup'))
 const Products = lazy(() => import('../pages/Products'))
 const ProductDetail = lazy(() => import('../pages/ProductDetail'))
 const Cart = lazy(() => import('../pages/Cart'))
 const Checkout = lazy(() => import('../pages/Checkout'))
+const OrderSuccess = lazy(() => import('../pages/OrderSuccess'))
 const Profile = lazy(() => import('../pages/Profile'))
 
 function PageLoader() {
@@ -19,24 +21,24 @@ function PageLoader() {
 
 function AppRouter() {
   return (
-    <BrowserRouter>
-      <Suspense fallback={<PageLoader />}>
-        <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route path="/products" element={<Products />} />
-          <Route path="/products/:id" element={<ProductDetail />} />
+    <Suspense fallback={<PageLoader />}>
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/signup" element={<Signup />} />
+        <Route path="/products" element={<Products />} />
+        <Route path="/products/:id" element={<ProductDetail />} />
 
-          <Route element={<ProtectedRoute />}>
-            <Route path="/cart" element={<Cart />} />
-            <Route path="/checkout" element={<Checkout />} />
-            <Route path="/profile" element={<Profile />} />
-          </Route>
+        <Route element={<ProtectedRoute />}>
+          <Route path="/cart" element={<Cart />} />
+          <Route path="/checkout" element={<Checkout />} />
+          <Route path="/order-success" element={<OrderSuccess />} />
+          <Route path="/profile" element={<Profile />} />
+        </Route>
 
-          <Route path="/" element={<Navigate to="/products" replace />} />
-          <Route path="*" element={<Navigate to="/products" replace />} />
-        </Routes>
-      </Suspense>
-    </BrowserRouter>
+        <Route path="/" element={<Navigate to="/products" replace />} />
+        <Route path="*" element={<Navigate to="/products" replace />} />
+      </Routes>
+    </Suspense>
   )
 }
 

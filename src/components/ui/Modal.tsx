@@ -10,7 +10,6 @@ interface ModalProps {
 }
 
 function Modal({ isOpen, onClose, title, children, footer }: ModalProps) {
-  // Close on ESC key
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
@@ -18,7 +17,7 @@ function Modal({ isOpen, onClose, title, children, footer }: ModalProps) {
     
     if (isOpen) {
       document.addEventListener('keydown', handleEsc)
-      document.body.style.overflow = 'hidden' // Prevent background scroll
+      document.body.style.overflow = 'hidden'
     }
     
     return () => {
@@ -30,41 +29,40 @@ function Modal({ isOpen, onClose, title, children, footer }: ModalProps) {
   if (!isOpen) return null
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto">
+    <div className="fixed inset-0 z-[100] overflow-y-auto flex items-center justify-center p-4">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black bg-opacity-50 transition-opacity"
+        className="fixed inset-0 bg-gray-900/40 backdrop-blur-sm transition-opacity duration-300"
         onClick={onClose}
         aria-hidden="true"
       />
 
       {/* Modal */}
-      <div className="flex min-h-full items-center justify-center p-4">
-        <div
-          className="relative bg-white rounded-xl shadow-xl max-w-md w-full p-6 transform transition-all"
-          role="dialog"
-          aria-modal="true"
-          onClick={(e) => e.stopPropagation()}
-        >
-          {/* Header */}
-          {title && (
-            <div className="mb-4">
-              <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
-            </div>
-          )}
+      <div
+        className="relative bg-white rounded-3xl shadow-2xl max-w-lg w-full p-8 lg:p-10 transform transition-all border border-border-gray animate-in zoom-in-95 duration-300"
+        role="dialog"
+        aria-modal="true"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        {title && (
+          <div className="mb-6">
+            <h3 className="text-2xl font-bold text-gray-900 tracking-tight">{title}</h3>
+            <div className="h-1 w-10 bg-brand-blue rounded-full mt-2" />
+          </div>
+        )}
 
-          {/* Content */}
-          <div className="mb-6">{children}</div>
+        {/* Content */}
+        <div className="mb-8 text-gray-600 font-medium leading-relaxed">{children}</div>
 
-          {/* Footer */}
-          {footer || (
-            <div className="flex justify-end">
-              <Button variant="secondary" onClick={onClose}>
-                Close
-              </Button>
-            </div>
-          )}
-        </div>
+        {/* Footer */}
+        {footer || (
+          <div className="flex justify-end pt-4 border-t border-border-gray">
+            <Button onClick={onClose} className="px-6">
+              Close
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   )
