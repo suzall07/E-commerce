@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { productService } from '../services/ProductService';
+import { useProductStore } from '../store/ProductStore';
 import type { Product } from '../types';
 
 interface UseProductsReturn {
@@ -12,51 +12,42 @@ interface UseProductsReturn {
   SearchQuery: string;
   SortOrder: 'asc' | 'desc' | null;
   Page: number;
+  TotalPages: number;
   HasMore: boolean;
   SetSelectedCategory: (category: string) => void;
   SetSearchQuery: (query: string) => void;
   SetSortOrder: (order: 'asc' | 'desc' | null) => void;
-  LoadMore: () => void;
+  SetPage: (page: number) => void;
   Refetch: () => Promise<void>;
 }
 
 export const UseProducts = (ItemsPerPage: number = 10): UseProductsReturn => {
-  const [AllProducts, SetAllProducts] = useState<Product[]>([]);
-  const [Categories, SetCategories] = useState<string[]>([]);
-  const [Loading, SetLoading] = useState(true);
-  const [Error, SetError] = useState<string | null>(null);
-  const [SelectedCategory, SetSelectedCategory] = useState<string>('all');
-  const [SearchQuery, SetSearchQuery] = useState('');
-  const [SortOrder, SetSortOrder] = useState<'asc' | 'desc' | null>(null);
+  const {
+    AllProducts,
+    Categories,
+    Loading,
+    Error,
+    SelectedCategory,
+    SearchQuery,
+    SortOrder,
+    SetSelectedCategory,
+    SetSearchQuery,
+    SetSortOrder,
+    FetchProducts,
+    FetchCategories
+  } = useProductStore();
+
   const [Page, SetPage] = useState(1);
-
-  // Memoize fetch functions to prevent recreation on every render
-  const FetchProducts = useCallback(async () => {
-    try {
-      SetLoading(true);
-      SetError(null);
-      const Data = await productService.getAll();
-      SetAllProducts(Data);
-    } catch {
-      SetError('Failed to load products. Please try again.');
-    } finally {
-      SetLoading(false);
-    }
-  }, []); // No dependencies - this function is stable
-
-  const FetchCategories = useCallback(async () => {
-    try {
-      const Data = await productService.getCategories();
-      SetCategories(['all', ...Data]);
-    } catch (err) {
-      console.error('Failed to load categories:', err);
-    }
-  }, []); // No dependencies - this function is stable
 
   useEffect(() => {
     FetchProducts();
     FetchCategories();
-  }, [FetchProducts, FetchCategories]); // Now these dependencies are stable
+  }, [FetchProducts, FetchCategories]);
+
+  // Reset page when filters change
+  useEffect(() => {
+    SetPage(1);
+  }, [SelectedCategory, SearchQuery, SortOrder]);
 
   const ProcessedProducts = useMemo(() => {
     let Filtered = [...AllProducts];
@@ -74,7 +65,8 @@ export const UseProducts = (ItemsPerPage: number = 10): UseProductsReturn => {
     }
 
     if (SortOrder) {
-      Filtered.sort((a, b) => 
+      // Create a new array for sorting to stay pure
+      Filtered = [...Filtered].sort((a, b) => 
         SortOrder === 'asc' ? a.price - b.price : b.price - a.price
       );
     }
@@ -82,14 +74,14 @@ export const UseProducts = (ItemsPerPage: number = 10): UseProductsReturn => {
     return Filtered;
   }, [AllProducts, SelectedCategory, SearchQuery, SortOrder]);
 
-  const HasMore = Page * ItemsPerPage < ProcessedProducts.length;
-  const PaginatedProducts = ProcessedProducts.slice(0, Page * ItemsPerPage);
+  const TotalPages = Math.ceil(ProcessedProducts.length / ItemsPerPage);
+  const PaginatedProducts = ProcessedProducts.slice((Page - 1) * ItemsPerPage, Page * ItemsPerPage);
 
-  const LoadMore = useCallback(() => {
-    if (HasMore) {
-      SetPage(prev => prev + 1);
+  const SetPageNumber = useCallback((page: number) => {
+    if (page >= 1 && page <= TotalPages) {
+      SetPage(page);
     }
-  }, [HasMore]);
+  }, [TotalPages]);
 
   const Refetch = useCallback(async () => {
     SetPage(1);
@@ -106,11 +98,12 @@ export const UseProducts = (ItemsPerPage: number = 10): UseProductsReturn => {
     SearchQuery,
     SortOrder,
     Page,
-    HasMore,
+    TotalPages,
+    HasMore: Page < TotalPages,
     SetSelectedCategory,
     SetSearchQuery,
     SetSortOrder,
-    LoadMore,
+    SetPage: SetPageNumber,
     Refetch
   };
 };

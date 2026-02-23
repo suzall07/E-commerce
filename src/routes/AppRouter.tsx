@@ -4,6 +4,7 @@ import ProtectedRoute from './ProtectedRoute' // ✅ Correct path!
 
 const Login = lazy(() => import('../pages/Login'))
 const Signup = lazy(() => import('../pages/Signup'))
+const Home = lazy(() => import('../pages/Home'))
 const Products = lazy(() => import('../pages/Products'))
 const ProductDetail = lazy(() => import('../pages/ProductDetail'))
 const Cart = lazy(() => import('../pages/Cart'))
@@ -23,10 +24,11 @@ function AppRouter() {
   return (
     <Suspense fallback={<PageLoader />}>
       <Routes>
-        <Route path="/login" element={<Login />} />
-        <Route path="/signup" element={<Signup />} />
+        <Route path="/" element={<Home />} />
         <Route path="/products" element={<Products />} />
         <Route path="/products/:id" element={<ProductDetail />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/signup" element={<Signup />} />
 
         <Route element={<ProtectedRoute />}>
           <Route path="/cart" element={<Cart />} />
